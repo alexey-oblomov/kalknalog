@@ -22,7 +22,8 @@ jobs:
       # Для сайта на своём домене задать переменную репозитория BASE_PATH='/'.
       VITE_BASE: ${{ vars.BASE_PATH || '/' }}
       VITE_YM_ID: ${{ vars.YM_ID }}
-      VITE_UMAMI_ID: ${{ vars.UMAMI_ID }}
+      # Значение можно хранить и переменной, и секретом: частая путаница между вкладками.
+      VITE_UMAMI_ID: ${{ vars.UMAMI_ID || secrets.UMAMI_ID }}
       VITE_SITE_URL: ${{ vars.SITE_URL }}
       VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
     steps:
