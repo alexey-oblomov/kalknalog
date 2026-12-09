@@ -1,0 +1,12 @@
+{
+  "name": "Калкналог",
+  "url": "https://kalknalog.ru",
+  "locale": "ru_RU",
+  "description": "Сравнение режимов налогообложения, взносы и лимиты. Расчёт в браузере, без регистрации.",
+  "routes": [
+    { "path": "/", "priority": 1, "changefreq": "weekly" },
+    { "path": "/oferta/", "priority": 0.3, "changefreq": "yearly" },
+    { "path": "/privacy/", "priority": 0.3, "changefreq": "yearly" }
+  ],
+  "internalRoutes": ["/error-test/"]
+}

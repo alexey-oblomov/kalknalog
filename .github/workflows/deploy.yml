@@ -17,6 +17,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # По умолчанию — путь проектного сайта '/<repo>/', чтобы демо работало без настройки.
+      # Для сайта на своём домене задать переменную репозитория BASE_PATH='/'.
+      VITE_BASE: ${{ vars.BASE_PATH || '/' }}
+      VITE_YM_ID: ${{ vars.YM_ID }}
+      VITE_SITE_URL: ${{ vars.SITE_URL }}
+      VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +32,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
       - run: npm run build
+      - name: Свой домен
+        if: vars.CUSTOM_DOMAIN != ''
+        run: printf '%s\n' "${{ vars.CUSTOM_DOMAIN }}" > dist/CNAME
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
