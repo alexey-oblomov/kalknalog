@@ -9,3 +9,41 @@ body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+/*
+ * Все интерактивные элементы должны выглядеть кликабельными.
+ * Правило общее для всех приложений на шаблоне.
+ */
+:where(
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='file']:not(:disabled),
+  input[type='range']:not(:disabled),
+  input[type='color']:not(:disabled),
+  input[type='submit']:not(:disabled),
+  input[type='button']:not(:disabled),
+  input[type='reset']:not(:disabled),
+  label[for],
+  [role='button']:not([aria-disabled='true'])
+) {
+  cursor: pointer;
+}
+
+:where(
+  button:disabled,
+  select:disabled,
+  input[type='checkbox']:disabled,
+  input[type='radio']:disabled,
+  input[type='file']:disabled,
+  input[type='range']:disabled,
+  input[type='color']:disabled,
+  input[type='submit']:disabled,
+  input[type='button']:disabled,
+  input[type='reset']:disabled
+) {
+  cursor: not-allowed;
+}

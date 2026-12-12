@@ -36,6 +36,11 @@
 
 Каждая страница — самостоятельный ответ на запрос, а не копия главной. Внутренние ссылки связывают кластер; в sitemap попадают все восемь маршрутов. `scripts/postbuild.mjs` подставляет статические `title`, `description`, `canonical`, OG и JSON-LD (`BreadcrumbList` + `WebApplication`) в каждую копию `index.html`, чтобы поисковик видел правильный head без выполнения JS.
 
+## UI-конвенции
+
+- Фавиконка: `public/favicon.svg`, PNG 32/180/512 и `favicon.ico`; ссылки в `index.html` через `%BASE_URL%`.
+- `src/index.css`: все интерактивные элементы получают `cursor: pointer`; disabled — `not-allowed`. Тест — `src/ui-conventions.test.ts`.
+
 ## Команды
 
 ```powershell
