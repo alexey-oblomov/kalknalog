@@ -15,6 +15,62 @@ async function readIndex(distDir) {
   }
 }
 
+const HTML_ESCAPES = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+};
+
+export function escapeHtml(value) {
+  return String(value).replace(/[&<>"]/g, (char) => HTML_ESCAPES[char]);
+}
+
+/**
+ * Подставляет статические title/description/canonical/OG в копию index.html
+ * для конкретного маршрута. Без этого все SEO-страницы отдавали бы одинаковый
+ * head, а поисковик без JS видел бы только заголовок главной.
+ */
+export function injectMeta(html, meta, siteUrl) {
+  const base = String(siteUrl).replace(/\/+$/, '');
+  const url = `${base}${meta.slug}/`;
+  const title = escapeHtml(meta.title);
+  const description = escapeHtml(meta.description);
+  const canonical = escapeHtml(url);
+
+  const replacements = [
+    [/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`],
+    [
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+      `<meta name="description" content="${description}" />`,
+    ],
+    [
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/,
+      `<link rel="canonical" href="${canonical}" />`,
+    ],
+    [
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:title" content="${title}" />`,
+    ],
+    [
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:description" content="${description}" />`,
+    ],
+    [
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:url" content="${canonical}" />`,
+    ],
+  ];
+
+  let result = html;
+  for (const [pattern, replacement] of replacements) {
+    result = pattern.test(result)
+      ? result.replace(pattern, replacement)
+      : result.replace('</head>', `  ${replacement}\n</head>`);
+  }
+  return result;
+}
+
 /**
  * GitHub Pages отдаёт 404.html на неизвестные пути и сам ставит код 404.
  * Делаем 404.html копией index.html, чтобы отработала своя логика NotFound.
@@ -29,8 +85,10 @@ export async function copyIndexToNotFound(distDir) {
  * отдаёт страницу с кодом 404, и поисковики считают её несуществующей.
  * Корень пропускаем — там уже лежит index.html.
  */
-export async function copyIndexToRoutes(distDir, routes = []) {
+export async function copyIndexToRoutes(distDir, routes = [], options = {}) {
   const html = await readIndex(distDir);
+  const metas = options.metas ?? {};
+  const siteUrl = options.siteUrl ?? '';
   const created = [];
 
   for (const route of routes) {
@@ -42,9 +100,11 @@ export async function copyIndexToRoutes(distDir, routes = []) {
 
     if (!clean) continue;
 
+    const meta = metas[clean];
+    const pageHtml = meta ? injectMeta(html, meta, siteUrl) : html;
     const dir = path.join(distDir, clean);
     await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, 'index.html'), html, 'utf8');
+    await writeFile(path.join(dir, 'index.html'), pageHtml, 'utf8');
     created.push(`/${clean}/`);
   }
 
@@ -55,12 +115,20 @@ async function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const dist = path.join(root, 'dist');
   const site = JSON.parse(await readFile(path.join(root, 'src', 'site.json'), 'utf8'));
+  const seoMeta = JSON.parse(
+    await readFile(path.join(root, 'src', 'content', 'seoPages.meta.json'), 'utf8'),
+  );
+  const metas = Object.fromEntries(
+    seoMeta.map((item) => [String(item.slug).replace(/^\/+|\/+$/g, ''), item]),
+  );
+  const siteUrl = process.env.VITE_SITE_URL || site.url;
 
   // Внутренние маршруты собираются как страницы, но в sitemap не попадают.
-  const created = await copyIndexToRoutes(dist, [
-    ...(site.routes ?? []),
-    ...(site.internalRoutes ?? []),
-  ]);
+  const created = await copyIndexToRoutes(
+    dist,
+    [...(site.routes ?? []), ...(site.internalRoutes ?? [])],
+    { metas, siteUrl },
+  );
   await copyIndexToNotFound(dist);
 
   console.log(`404.html собран; каталогов под маршруты: ${created.length}`);

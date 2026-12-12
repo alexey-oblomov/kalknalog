@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import site from '../site.json';
+import meta from './seoPages.meta.json';
 import { SEO_PAGES, SEO_PAGE_BY_SLUG } from './seoPages';
 
 const SLUG = /^\/[a-z0-9-]+$/;
@@ -78,6 +79,18 @@ describe('SEO_PAGES', () => {
 
     for (const page of SEO_PAGES) {
       expect(SEO_PAGE_BY_SLUG[page.slug]).toBe(page);
+    }
+  });
+
+  it('JSON для build-скрипта совпадает с SEO_PAGES', () => {
+    expect(meta).toHaveLength(SEO_PAGES.length);
+    const bySlug = new Map(meta.map((item) => [item.slug, item]));
+
+    for (const page of SEO_PAGES) {
+      const item = bySlug.get(page.slug);
+      expect(item).toBeDefined();
+      expect(item?.title).toBe(page.title);
+      expect(item?.description).toBe(page.description);
     }
   });
 

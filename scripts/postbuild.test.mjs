@@ -2,7 +2,17 @@ import { mkdtemp, readFile, rm, writeFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { copyIndexToNotFound, copyIndexToRoutes } from './postbuild.mjs';
+import { copyIndexToNotFound, copyIndexToRoutes, injectMeta } from './postbuild.mjs';
+
+const INDEX = `<!doctype html>
+<html><head>
+<title>Старый заголовок</title>
+<meta name="description" content="Старое описание" />
+<link rel="canonical" href="https://a.ru/" />
+<meta property="og:title" content="Старый заголовок" />
+<meta property="og:description" content="Старое описание" />
+<meta property="og:url" content="https://a.ru/" />
+</head><body><div id="root"></div></body></html>`;
 
 async function withTempDir(run) {
   const dir = await mkdtemp(path.join(tmpdir(), 'app-template-'));
@@ -21,6 +31,55 @@ const exists = async (target) => {
     return false;
   }
 };
+
+describe('injectMeta', () => {
+  it('подставляет title, description, canonical и OG', () => {
+    const html = injectMeta(
+      INDEX,
+      { slug: '/x', title: 'Заголовок', description: 'Описание' },
+      'https://a.ru/',
+    );
+
+    expect(html).toContain('<title>Заголовок</title>');
+    expect(html).toContain('content="Описание"');
+    expect(html).toContain('href="https://a.ru/x/"');
+    expect(html).toContain('property="og:url" content="https://a.ru/x/"');
+    expect(html).not.toContain('Старый заголовок');
+  });
+
+  it('экранирует HTML в заголовке и описании', () => {
+    const html = injectMeta(
+      INDEX,
+      { slug: '/x', title: 'A & B', description: 'Кавычки "тут" и <тег>' },
+      'https://a.ru',
+    );
+
+    expect(html).toContain('<title>A &amp; B</title>');
+    expect(html).toContain('content="Кавычки &quot;тут&quot; и &lt;тег&gt;"');
+  });
+
+  it('нормализует хвостовой слэш сайта', () => {
+    const html = injectMeta(
+      INDEX,
+      { slug: '/x', title: 'T', description: 'D' },
+      'https://a.ru///',
+    );
+
+    expect(html).toContain('href="https://a.ru/x/"');
+  });
+
+  it('добавляет теги, если их не было в шаблоне', () => {
+    const html = injectMeta(
+      '<html><head></head><body></body></html>',
+      { slug: '/x', title: 'T', description: 'D' },
+      'https://a.ru',
+    );
+
+    expect(html).toContain('<title>T</title>');
+    expect(html).toContain('name="description" content="D"');
+    expect(html).toContain('rel="canonical" href="https://a.ru/x/"');
+  });
+});
 
 describe('copyIndexToNotFound', () => {
   it('копирует index.html в 404.html', async () => {
@@ -80,6 +139,24 @@ describe('copyIndexToRoutes', () => {
 
       expect(created).toEqual(['/error-test/']);
       expect(await exists(path.join(dir, 'error-test', 'index.html'))).toBe(true);
+    });
+  });
+
+  it('вставляет метаданные в маршрут, для которого они заданы', async () => {
+    await withTempDir(async (dir) => {
+      await writeFile(path.join(dir, 'index.html'), INDEX, 'utf8');
+
+      await copyIndexToRoutes(dir, [{ path: '/x/' }, { path: '/y/' }], {
+        metas: { x: { slug: '/x', title: 'Свой заголовок', description: 'Своё описание' } },
+        siteUrl: 'https://a.ru',
+      });
+
+      const x = await readFile(path.join(dir, 'x', 'index.html'), 'utf8');
+      const y = await readFile(path.join(dir, 'y', 'index.html'), 'utf8');
+
+      expect(x).toContain('<title>Свой заголовок</title>');
+      expect(x).toContain('href="https://a.ru/x/"');
+      expect(y).toContain('<title>Старый заголовок</title>');
     });
   });
 
