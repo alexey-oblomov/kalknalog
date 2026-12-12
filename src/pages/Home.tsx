@@ -1,4 +1,5 @@
 import { Layout } from '../components/Layout';
+import { SeoLinks } from '../components/SeoLinks';
 import { Calculator } from '../components/calculator/Calculator';
 import { Advantages } from '../components/sections/Advantages';
 import { Cta } from '../components/sections/Cta';
@@ -23,6 +24,7 @@ export function Home() {
         <Advantages />
         <HowItWorks />
         <Faq />
+        <SeoLinks />
         <Cta />
       </Layout>
     </>

@@ -5,6 +5,14 @@
   "description": "Сравнение режимов налогообложения, взносы и лимиты. Расчёт в браузере, без регистрации.",
   "routes": [
     { "path": "/", "priority": 1, "changefreq": "weekly" },
+    { "path": "/npd-ili-usn/", "priority": 0.8, "changefreq": "monthly" },
+    { "path": "/kalkulyator-nalogov-ip/", "priority": 0.8, "changefreq": "monthly" },
+    { "path": "/kalkulyator-nalogov-samozanyatyh/", "priority": 0.8, "changefreq": "monthly" },
+    { "path": "/usn-6-ili-15/", "priority": 0.8, "changefreq": "monthly" },
+    { "path": "/patent-ili-usn/", "priority": 0.8, "changefreq": "monthly" },
+    { "path": "/limit-npd-2026/", "priority": 0.7, "changefreq": "monthly" },
+    { "path": "/strahovye-vznosy-ip-2026/", "priority": 0.7, "changefreq": "monthly" },
+    { "path": "/kak-vybrat-nalogovyy-rezhim/", "priority": 0.7, "changefreq": "monthly" },
     { "path": "/oferta/", "priority": 0.3, "changefreq": "yearly" },
     { "path": "/privacy/", "priority": 0.3, "changefreq": "yearly" }
   ],

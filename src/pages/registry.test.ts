@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SEO_PAGES } from '../content/seoPages';
 import { Home } from './Home';
 import { NotFound } from './NotFound';
 import { Oferta } from './Oferta';
@@ -17,6 +18,13 @@ describe('resolvePage', () => {
   it('юридические страницы на месте', () => {
     expect(resolvePage('/oferta')).toBe(Oferta);
     expect(resolvePage('/privacy/')).toBe(Privacy);
+  });
+
+  it('все SEO-страницы на месте', () => {
+    for (const page of SEO_PAGES) {
+      expect(isKnownPage(`${page.slug}/`)).toBe(true);
+      expect(resolvePage(`${page.slug}/`)).not.toBe(NotFound);
+    }
   });
 
   it('неизвестный путь отдаёт 404', () => {
