@@ -1,6 +1,6 @@
 import { track } from '../../analytics';
 import { landing } from '../../content/landing';
-import { Button } from '../Button';
+import { ButtonLink } from '../Button';
 
 export function Hero() {
   return (
@@ -12,7 +12,12 @@ export function Hero() {
       <p className="mb-8 max-w-2xl text-lg text-slate-400">{landing.hero.lead}</p>
 
       <div className="flex flex-wrap items-center gap-4">
-        <Button onClick={() => track('cta_click', { place: 'hero' })}>{landing.hero.cta}</Button>
+        <ButtonLink
+          href="#calculator"
+          onClick={() => track('cta_click', { place: 'hero' })}
+        >
+          {landing.hero.cta}
+        </ButtonLink>
         <span className="text-sm text-slate-400">{landing.hero.proof}</span>
       </div>
     </section>

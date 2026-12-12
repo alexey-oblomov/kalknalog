@@ -26,7 +26,9 @@ describe('Hero', () => {
   it('по клику отправляет цель cta_click с местом hero', async () => {
     render(<Hero />);
 
-    await userEvent.click(screen.getByRole('button', { name: landing.hero.cta }));
+    const link = screen.getByRole('link', { name: landing.hero.cta });
+    expect(link).toHaveAttribute('href', '#calculator');
+    await userEvent.click(link);
 
     expect(track).toHaveBeenCalledWith('cta_click', { place: 'hero' });
   });
@@ -84,10 +86,12 @@ describe('Faq', () => {
 });
 
 describe('Cta', () => {
-  it('отправляет цель с местом bottom', async () => {
+  it('ведёт к калькулятору и отправляет цель с местом bottom', async () => {
     render(<Cta />);
 
-    await userEvent.click(screen.getByRole('button', { name: landing.cta.button }));
+    const link = screen.getByRole('link', { name: landing.cta.button });
+    expect(link).toHaveAttribute('href', '#calculator');
+    await userEvent.click(link);
 
     expect(track).toHaveBeenCalledWith('cta_click', { place: 'bottom' });
   });

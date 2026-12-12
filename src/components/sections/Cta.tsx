@@ -1,6 +1,6 @@
 import { track } from '../../analytics';
 import { landing } from '../../content/landing';
-import { Button } from '../Button';
+import { ButtonLink } from '../Button';
 
 export function Cta() {
   return (
@@ -9,7 +9,12 @@ export function Cta() {
         {landing.cta.title}
       </h2>
       <p className="mb-6 text-slate-400">{landing.cta.text}</p>
-      <Button onClick={() => track('cta_click', { place: 'bottom' })}>{landing.cta.button}</Button>
+      <ButtonLink
+        href="#calculator"
+        onClick={() => track('cta_click', { place: 'bottom' })}
+      >
+        {landing.cta.button}
+      </ButtonLink>
     </section>
   );
 }

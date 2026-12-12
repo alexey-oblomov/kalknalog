@@ -1,8 +1,14 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 
 type Variant = 'primary' | 'secondary';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  children: ReactNode;
+};
+
+type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
+  href: string;
   variant?: Variant;
   children: ReactNode;
 };
@@ -26,5 +32,18 @@ export function Button({
     <button type={type} className={[BASE, VARIANTS[variant], className].join(' ').trim()} {...rest}>
       {children}
     </button>
+  );
+}
+
+export function ButtonLink({
+  variant = 'primary',
+  className = '',
+  children,
+  ...rest
+}: ButtonLinkProps) {
+  return (
+    <a className={[BASE, VARIANTS[variant], className].join(' ').trim()} {...rest}>
+      {children}
+    </a>
   );
 }

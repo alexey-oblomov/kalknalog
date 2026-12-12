@@ -1,4 +1,5 @@
 import { Layout } from '../components/Layout';
+import { Calculator } from '../components/calculator/Calculator';
 import { Advantages } from '../components/sections/Advantages';
 import { Cta } from '../components/sections/Cta';
 import { Faq } from '../components/sections/Faq';
@@ -18,6 +19,7 @@ export function Home() {
       <Seo title={`${site.name} — ${landing.hero.title}`} />
       <Layout>
         <Hero />
+        <Calculator />
         <Advantages />
         <HowItWorks />
         <Faq />
