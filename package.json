@@ -3,9 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "packageManager": "pnpm@11.3.0",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && npm run sitemap && vite build",
+    "build": "pnpm run typecheck && pnpm run sitemap && vite build",
     "postbuild": "node scripts/postbuild.mjs",
     "sitemap": "node scripts/make-sitemap.mjs",
     "preview": "vite preview",
@@ -14,7 +15,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "npm run build"
+    "deploy": "pnpm run build"
   },
   "dependencies": {
     "@sentry/react": "^8.47.0",

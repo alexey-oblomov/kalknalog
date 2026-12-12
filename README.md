@@ -4,6 +4,8 @@
 
 Собран из шаблона `app-template` (Vite + React + TypeScript + Tailwind + Vitest), поэтому структура и команды совпадают с ним.
 
+Пакетный менеджер — **pnpm 11**. В репозитории только `pnpm-lock.yaml`; `package-lock.json` не коммитим.
+
 ## Что менять под продукт
 
 | Файл | Что внутри |
@@ -44,12 +46,12 @@
 ## Команды
 
 ```powershell
-npm install
-npm run dev        # локальная разработка
-npm run typecheck  # tsc --noEmit
-npm run lint       # eslint
-npm test           # vitest
-npm run build      # typecheck + sitemap + vite build + 404 + каталоги маршрутов
+pnpm install
+pnpm run dev        # локальная разработка
+pnpm run typecheck  # tsc --noEmit
+pnpm run lint       # eslint
+pnpm test           # vitest
+pnpm run build      # typecheck + sitemap + vite build + 404 + каталоги маршрутов
 ```
 
 ## Деплой
