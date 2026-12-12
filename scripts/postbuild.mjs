@@ -26,6 +26,49 @@ export function escapeHtml(value) {
   return String(value).replace(/[&<>"]/g, (char) => HTML_ESCAPES[char]);
 }
 
+/** Микроразметка страницы: хлебные крошки и бесплатное веб-приложение. */
+export function buildJsonLd(meta, siteUrl) {
+  const base = String(siteUrl).replace(/\/+$/, '');
+  const url = `${base}${meta.slug}/`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Главная',
+            item: `${base}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: meta.title,
+            item: url,
+          },
+        ],
+      },
+      {
+        '@type': 'WebApplication',
+        name: 'Калкналог — калькулятор налогов',
+        description: meta.description,
+        url,
+        applicationCategory: 'FinanceApplication',
+        operatingSystem: 'Any',
+        inLanguage: 'ru-RU',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'RUB',
+        },
+      },
+    ],
+  };
+}
+
 /**
  * Подставляет статические title/description/canonical/OG в копию index.html
  * для конкретного маршрута. Без этого все SEO-страницы отдавали бы одинаковый
@@ -68,6 +111,15 @@ export function injectMeta(html, meta, siteUrl) {
       ? result.replace(pattern, replacement)
       : result.replace('</head>', `  ${replacement}\n</head>`);
   }
+
+  const jsonLd = `<script type="application/ld+json" data-seo-jsonld>${JSON.stringify(
+    buildJsonLd(meta, siteUrl),
+  ).replace(/</g, '\\u003c')}</script>`;
+  const jsonLdPattern = /<script type="application\/ld\+json" data-seo-jsonld>[\s\S]*?<\/script>/;
+  result = jsonLdPattern.test(result)
+    ? result.replace(jsonLdPattern, jsonLd)
+    : result.replace('</head>', `  ${jsonLd}\n</head>`);
+
   return result;
 }
 

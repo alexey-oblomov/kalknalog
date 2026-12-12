@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { copyIndexToNotFound, copyIndexToRoutes, injectMeta } from './postbuild.mjs';
+import { buildJsonLd, copyIndexToNotFound, copyIndexToRoutes, injectMeta } from './postbuild.mjs';
 
 const INDEX = `<!doctype html>
 <html><head>
@@ -32,6 +32,29 @@ const exists = async (target) => {
   }
 };
 
+describe('buildJsonLd', () => {
+  it('собирает хлебные крошки и веб-приложение', () => {
+    const jsonLd = buildJsonLd(
+      { slug: '/x', title: 'Заголовок', description: 'Описание' },
+      'https://a.ru/',
+    );
+
+    expect(jsonLd['@context']).toBe('https://schema.org');
+    expect(jsonLd['@graph'].map((item) => item['@type'])).toEqual([
+      'BreadcrumbList',
+      'WebApplication',
+    ]);
+    expect(jsonLd['@graph'][0].itemListElement[1]).toMatchObject({
+      name: 'Заголовок',
+      item: 'https://a.ru/x/',
+    });
+    expect(jsonLd['@graph'][1]).toMatchObject({
+      url: 'https://a.ru/x/',
+      offers: { price: '0', priceCurrency: 'RUB' },
+    });
+  });
+});
+
 describe('injectMeta', () => {
   it('подставляет title, description, canonical и OG', () => {
     const html = injectMeta(
@@ -45,6 +68,22 @@ describe('injectMeta', () => {
     expect(html).toContain('href="https://a.ru/x/"');
     expect(html).toContain('property="og:url" content="https://a.ru/x/"');
     expect(html).not.toContain('Старый заголовок');
+  });
+
+  it('добавляет JSON-LD и не дублирует его при повторной вставке', () => {
+    const meta = { slug: '/x', title: 'Заголовок', description: 'Описание' };
+    const once = injectMeta(INDEX, meta, 'https://a.ru');
+    const twice = injectMeta(once, meta, 'https://a.ru');
+
+    const scripts = twice.match(/data-seo-jsonld/g) ?? [];
+    expect(scripts).toHaveLength(1);
+
+    const match = twice.match(
+      /<script type="application\/ld\+json" data-seo-jsonld>([\s\S]*?)<\/script>/,
+    );
+    expect(match).not.toBeNull();
+    const parsed = JSON.parse(match[1]);
+    expect(parsed['@graph'][1].url).toBe('https://a.ru/x/');
   });
 
   it('экранирует HTML в заголовке и описании', () => {

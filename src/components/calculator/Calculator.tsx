@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { track } from '../../analytics';
 import {
   DEFAULT_CALCULATOR_INPUT,
@@ -11,7 +11,7 @@ import {
 } from '../../domain/tax/calculate';
 import { RATES_2026 } from '../../domain/tax/rates2026';
 import { Button } from '../Button';
-import { formatMoney, formatPercent } from './format';
+import { formatMoney, formatPercent, revenueBucket } from './format';
 
 const FIELD =
   'rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 outline-none transition focus:border-teal-300';
@@ -24,13 +24,25 @@ const fromPercent = (value: number): number => value / 100;
 export function Calculator() {
   const [input, setInput] = useState<CalculatorInput>(DEFAULT_CALCULATOR_INPUT);
   const [submitted, setSubmitted] = useState(false);
+  const started = useRef(false);
   const result = useMemo(() => calculateTaxes(input), [input]);
 
+  function markStarted(
+    status: TaxStatus = input.status,
+    employees: number = input.employees,
+  ): void {
+    if (started.current) return;
+    started.current = true;
+    track('calc_started', { status, employees: employees > 0 });
+  }
+
   function update<K extends keyof CalculatorInput>(key: K, value: CalculatorInput[K]): void {
+    markStarted();
     setInput((previous) => ({ ...previous, [key]: value }));
   }
 
   function changeStatus(status: TaxStatus): void {
+    markStarted(status, status === 'selfEmployed' ? 0 : input.employees);
     setInput((previous) => ({
       ...previous,
       status,
@@ -40,11 +52,13 @@ export function Calculator() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    markStarted();
     setSubmitted(true);
     track('calc_result', {
       best: result.best?.id ?? 'none',
-      revenue: input.revenue,
+      revenue_bucket: revenueBucket(input.revenue),
       status: input.status,
+      employees: input.employees > 0,
     });
   }
 

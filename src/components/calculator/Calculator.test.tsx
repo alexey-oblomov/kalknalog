@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { track } from '../../analytics';
 import { Calculator } from './Calculator';
-import { formatMoney, formatPercent } from './format';
+import { formatMoney, formatPercent, revenueBucket } from './format';
 
 vi.mock('../../analytics', () => ({ track: vi.fn() }));
 
@@ -139,16 +139,34 @@ describe('Calculator: расчёт', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/110\s*000\s*₽/);
   });
 
-  it('отправляет событие calc_result с лучшим режимом', async () => {
+  it('отправляет событие calc_result с лучшим режимом и диапазоном дохода', async () => {
     render(<Calculator />);
     await typeInto('Годовой доход, ₽', '1000000');
     await submit();
 
     expect(track).toHaveBeenCalledWith('calc_result', {
       best: 'npd',
-      revenue: 1_000_000,
+      revenue_bucket: '300 тыс. — 2,4 млн',
       status: 'ip',
+      employees: false,
     });
+
+    const props = vi
+      .mocked(track)
+      .mock.calls.find(([event]) => event === 'calc_result')?.[1];
+    expect(props).not.toHaveProperty('revenue');
+  });
+
+  it('отправляет calc_started один раз при первом вводе', async () => {
+    render(<Calculator />);
+    await typeInto('Годовой доход, ₽', '1000000');
+    await typeInto('Годовой доход, ₽', '2000000');
+
+    const started = vi
+      .mocked(track)
+      .mock.calls.filter(([event]) => event === 'calc_started');
+    expect(started).toHaveLength(1);
+    expect(started[0][1]).toEqual({ status: 'ip', employees: false });
   });
 
   it('показывает предупреждения по условиям', async () => {
@@ -165,6 +183,14 @@ describe('Calculator: форматирование', () => {
   it('деньги и проценты в русском формате', () => {
     expect(formatMoney(50_000)).toMatch(/50\s*000\s*₽/);
     expect(formatPercent(6.4)).toBe('6,4%');
+  });
+
+  it('доход уходит в аналитику диапазоном, а не точной суммой', () => {
+    expect(revenueBucket(0)).toBe('0');
+    expect(revenueBucket(100_000)).toBe('до 300 тыс.');
+    expect(revenueBucket(1_000_000)).toBe('300 тыс. — 2,4 млн');
+    expect(revenueBucket(5_000_000)).toBe('2,4 — 20 млн');
+    expect(revenueBucket(50_000_000)).toBe('больше 20 млн');
   });
 
   it('блок результата объявлен для скринридера', async () => {
